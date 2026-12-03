@@ -15,6 +15,7 @@ import com.backend.entity.MorphComponentEntity;
 import com.backend.entity.MorphMasterEntity;
 import com.backend.mapper.MorphComponentMapper;
 import com.backend.mapper.MorphMasterMapper;
+import com.backend.security.CurrentUsername;
 
 @Service
 public class MorphMasterService {
@@ -23,8 +24,6 @@ public class MorphMasterService {
     private static final String MORPH_COMBO = "COMBO";
     private static final String EXPRESSION_VISUAL = "0";
     private static final Set<String> INHERITANCE_CATEGORIES = Set.of("0", "1", "2", "3", "9");
-    private static final String SYSTEM_USER = "system";
-
     private final MorphMasterMapper morphMasterMapper;
     private final MorphComponentMapper morphComponentMapper;
 
@@ -68,8 +67,8 @@ public class MorphMasterService {
     public MorphMasterEntity createMorph(MorphMasterEntity request) {
         MorphMasterEntity normalized = normalize(request, null, null);
         normalized.setMorphId(generateNextMorphId(normalized.getSpeciesId()));
-        normalized.setCreateUser(SYSTEM_USER);
-        normalized.setUpdateUser(SYSTEM_USER);
+        normalized.setCreateUser(CurrentUsername.getOrSystem());
+        normalized.setUpdateUser(CurrentUsername.getOrSystem());
         try {
             morphMasterMapper.insert(normalized);
             saveComponents(normalized);
@@ -83,7 +82,7 @@ public class MorphMasterService {
     public MorphMasterEntity updateMorph(String speciesId, String morphId, MorphMasterEntity request) {
         getMorph(speciesId, morphId);
         MorphMasterEntity normalized = normalize(request, speciesId, morphId);
-        normalized.setUpdateUser(SYSTEM_USER);
+        normalized.setUpdateUser(CurrentUsername.getOrSystem());
         try {
             if (morphMasterMapper.update(speciesId, morphId, normalized) == 0) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "morph not found");

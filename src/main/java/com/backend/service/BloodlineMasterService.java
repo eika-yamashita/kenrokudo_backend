@@ -10,11 +10,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.backend.entity.BloodlineMasterEntity;
 import com.backend.mapper.BloodlineMasterMapper;
+import com.backend.security.CurrentUsername;
 
 @Service
 public class BloodlineMasterService {
-
-    private static final String SYSTEM_USER = "system";
 
     private final BloodlineMasterMapper bloodlineMasterMapper;
 
@@ -105,8 +104,8 @@ public class BloodlineMasterService {
         normalized.setMorphId(requireNonBlank(request.getMorphId(), "morph_id is required"));
         normalized.setBloodlineName(requireNonBlank(request.getBloodlineName(), "bloodline_name is required"));
         normalized.setBloodlineId(generateNextBloodlineId(normalized.getSpeciesId(), normalized.getMorphId()));
-        normalized.setCreateUser(SYSTEM_USER);
-        normalized.setUpdateUser(SYSTEM_USER);
+        normalized.setCreateUser(CurrentUsername.getOrSystem());
+        normalized.setUpdateUser(CurrentUsername.getOrSystem());
         return normalized;
     }
 
@@ -119,7 +118,7 @@ public class BloodlineMasterService {
         normalized.setMorphId(requireNonBlank(request.getMorphId(), "morph_id is required"));
         normalized.setBloodlineId(requireNonBlank(request.getBloodlineId(), "bloodline_id is required"));
         normalized.setBloodlineName(requireNonBlank(request.getBloodlineName(), "bloodline_name is required"));
-        normalized.setUpdateUser(SYSTEM_USER);
+        normalized.setUpdateUser(CurrentUsername.getOrSystem());
         return normalized;
     }
 

@@ -22,6 +22,7 @@ import com.backend.entity.IndividualEntity;
 import com.backend.entity.IndividualImageEntity;
 import com.backend.mapper.IndividualImageMapper;
 import com.backend.mapper.IndividualMapper;
+import com.backend.security.CurrentUsername;
 
 @Service
 public class IndividualImageService {
@@ -113,8 +114,8 @@ public class IndividualImageService {
         image.setFileSize(fileSize(destination));
         image.setSortOrder(sortOrder != null ? sortOrder : individualImageMapper.nextSortOrder(speciesId, individualId));
         image.setIsPrimary(shouldBePrimary);
-        image.setCreateUser(createdBy != null ? createdBy : "system");
-        image.setUpdateUser(createdBy != null ? createdBy : "system");
+        image.setCreateUser(CurrentUsername.getOrSystem());
+        image.setUpdateUser(CurrentUsername.getOrSystem());
 
         individualImageMapper.insert(image);
         IndividualImageEntity created = individualImageMapper.findByStoragePath(relativePath);
@@ -159,7 +160,7 @@ public class IndividualImageService {
             storedContentType,
             fileSize(destination),
             finalPrimary,
-            updatedBy
+            CurrentUsername.getOrSystem()
         );
 
         deleteFileQuietly(uploadBaseDir.resolve(existing.getStoragePath()));
@@ -191,7 +192,7 @@ public class IndividualImageService {
     public void setPrimaryImage(String speciesId, String individualId, Long imageId, String updatedBy) {
         getAndValidateImage(speciesId, individualId, imageId);
         individualImageMapper.clearPrimaryByIndividual(speciesId, individualId);
-        individualImageMapper.setPrimaryByImageId(imageId, updatedBy);
+        individualImageMapper.setPrimaryByImageId(imageId, CurrentUsername.getOrSystem());
     }
 
     private IndividualImageEntity getAndValidateImage(String speciesId, String individualId, Long imageId) {

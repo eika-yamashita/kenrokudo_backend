@@ -27,6 +27,7 @@ import com.backend.mapper.IndividualBloodlineMapper;
 import com.backend.mapper.IndividualMorphMapper;
 import com.backend.mapper.MorphMasterMapper;
 import com.backend.mapper.PairingMapper;
+import com.backend.security.CurrentUsername;
 import com.backend.model.Individual;
 import com.backend.model.IndividualMorph;
 
@@ -126,9 +127,9 @@ public class IndividualService {
 
         individual.setSpeciesId(speciesId);
         Date registeredAt = new Date();
-        individual.setCreateUser("system");
+        individual.setCreateUser(CurrentUsername.getOrSystem());
         individual.setCreateAt(registeredAt);
-        individual.setUpdateUser("system");
+        individual.setUpdateUser(CurrentUsername.getOrSystem());
         individual.setUpdateAt(registeredAt);
         applyPairingParentsIfSpecified(individual, speciesId);
         applyMorphAndBloodlineIfSpecified(individual, speciesId);
@@ -183,7 +184,7 @@ public class IndividualService {
         }
 
         individual.setSpeciesId(speciesId);
-        individual.setUpdateUser("system");
+        individual.setUpdateUser(CurrentUsername.getOrSystem());
         individual.setUpdateAt(new Date());
         if (individual.getFiscalYear() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fiscal_year is required");
@@ -657,8 +658,10 @@ public class IndividualService {
     private void saveIndividualMorphs(String speciesId, String individualId, List<IndividualMorphEntity> entries, Individual individual) {
         Date createAt = individual.getCreateAt() != null ? individual.getCreateAt() : new Date();
         Date updateAt = individual.getUpdateAt() != null ? individual.getUpdateAt() : createAt;
-        String createUser = trimToNull(individual.getCreateUser()) != null ? individual.getCreateUser() : "system";
-        String updateUser = trimToNull(individual.getUpdateUser()) != null ? individual.getUpdateUser() : "system";
+        String createUser = trimToNull(individual.getCreateUser()) != null
+            ? individual.getCreateUser() : CurrentUsername.getOrSystem();
+        String updateUser = trimToNull(individual.getUpdateUser()) != null
+            ? individual.getUpdateUser() : CurrentUsername.getOrSystem();
 
         for (IndividualMorphEntity entry : entries) {
             entry.setSpeciesId(speciesId);
@@ -692,9 +695,11 @@ public class IndividualService {
         bloodline.setIndividualId(individualId);
         bloodline.setMorphId(visual.getMorphId());
         bloodline.setBloodlineId(visual.getBloodlineId());
-        bloodline.setCreateUser(trimToNull(individual.getCreateUser()) != null ? individual.getCreateUser() : "system");
+        bloodline.setCreateUser(trimToNull(individual.getCreateUser()) != null
+            ? individual.getCreateUser() : CurrentUsername.getOrSystem());
         bloodline.setCreateAt(createAt);
-        bloodline.setUpdateUser(trimToNull(individual.getUpdateUser()) != null ? individual.getUpdateUser() : "system");
+        bloodline.setUpdateUser(trimToNull(individual.getUpdateUser()) != null
+            ? individual.getUpdateUser() : CurrentUsername.getOrSystem());
         bloodline.setUpdateAt(updateAt);
         individualBloodlineMapper.insert(bloodline);
     }

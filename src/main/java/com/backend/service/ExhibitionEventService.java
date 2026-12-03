@@ -10,11 +10,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.backend.entity.ExhibitionEventEntity;
 import com.backend.mapper.ExhibitionEventMapper;
+import com.backend.security.CurrentUsername;
 
 @Service
 public class ExhibitionEventService {
 
-    private static final String SYSTEM_USER = "system";
     private static final Pattern TIME_PATTERN = Pattern.compile("^([01][0-9]|2[0-3]):[0-5][0-9]$");
 
     private final ExhibitionEventMapper exhibitionEventMapper;
@@ -85,9 +85,9 @@ public class ExhibitionEventService {
         normalized.setDisplayOrder(request.getDisplayOrder() == null ? 0 : request.getDisplayOrder());
         normalized.setIsPublished(request.getIsPublished() == null ? Boolean.TRUE : request.getIsPublished());
         if (create) {
-            normalized.setCreateUser(SYSTEM_USER);
+            normalized.setCreateUser(CurrentUsername.getOrSystem());
         }
-        normalized.setUpdateUser(SYSTEM_USER);
+        normalized.setUpdateUser(CurrentUsername.getOrSystem());
         return normalized;
     }
 

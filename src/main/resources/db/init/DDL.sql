@@ -1,3 +1,16 @@
+CREATE TABLE admin_user (
+  username VARCHAR(20) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  display_name VARCHAR(100) NOT NULL,
+  role VARCHAR(20) NOT NULL DEFAULT 'ADMIN',
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  last_login_at TIMESTAMP,
+  create_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  update_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (username),
+  CONSTRAINT admin_user_role_check CHECK (role IN ('ADMIN'))
+);
+
 CREATE TABLE species (
   species_id VARCHAR(20) NOT NULL,
   japanese_name VARCHAR(100) NOT NULL,

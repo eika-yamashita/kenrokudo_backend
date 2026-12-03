@@ -10,11 +10,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.backend.entity.SpeciesEntity;
 import com.backend.mapper.SpeciesMapper;
+import com.backend.security.CurrentUsername;
 
 @Service
 public class SpeciesService {
-
-    private static final String SYSTEM_USER = "system";
 
     private final SpeciesMapper speciesMapper;
 
@@ -88,8 +87,8 @@ public class SpeciesService {
         normalized.setTotalLength(trimToNull(request.getTotalLength()));
         normalized.setBodyWeight(trimToNull(request.getBodyWeight()));
         normalized.setLifespan(trimToNull(request.getLifespan()));
-        normalized.setCreateUser(SYSTEM_USER);
-        normalized.setUpdateUser(SYSTEM_USER);
+        normalized.setCreateUser(CurrentUsername.getOrSystem());
+        normalized.setUpdateUser(CurrentUsername.getOrSystem());
         return normalized;
     }
 
