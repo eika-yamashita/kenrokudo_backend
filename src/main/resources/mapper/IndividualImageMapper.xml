@@ -8,6 +8,7 @@
         <result column="individual_id" property="individualId" />
         <result column="storage_path" property="storagePath" />
         <result column="public_url" property="publicUrl" />
+        <result column="thumbnail_url" property="thumbnailUrl" />
         <result column="file_name" property="fileName" />
         <result column="content_type" property="contentType" />
         <result column="file_size" property="fileSize" />
@@ -25,6 +26,7 @@
         individual_id,
         storage_path,
         public_url,
+        thumbnail_url,
         file_name,
         content_type,
         file_size,
@@ -69,6 +71,7 @@
             individual_id,
             storage_path,
             public_url,
+            thumbnail_url,
             file_name,
             content_type,
             file_size,
@@ -85,6 +88,7 @@
             #{individualId},
             #{storagePath},
             #{publicUrl},
+            #{thumbnailUrl},
             #{fileName},
             #{contentType},
             #{fileSize},
@@ -138,6 +142,7 @@
         UPDATE individual_image
         SET storage_path = #{storagePath},
             public_url = #{publicUrl},
+            thumbnail_url = #{thumbnailUrl},
             file_name = #{fileName},
             content_type = #{contentType},
             file_size = #{fileSize},
@@ -145,6 +150,19 @@
             update_user = #{updatedBy},
             update_at = CURRENT_TIMESTAMP
         WHERE <include refid="imageIdCondition" />
+    </update>
+
+    <select id="findWithoutThumbnail" resultMap="IndividualImageResultMap">
+        SELECT <include refid="imageColumns" />
+        FROM individual_image
+        WHERE thumbnail_url IS NULL
+        ORDER BY image_id
+    </select>
+
+    <update id="updateThumbnailUrl">
+        UPDATE individual_image
+        SET thumbnail_url = #{thumbnailUrl}
+        WHERE image_id = #{imageId}
     </update>
 
     <delete id="deleteByImageId">

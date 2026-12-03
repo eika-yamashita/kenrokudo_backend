@@ -12,6 +12,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,6 +29,8 @@ import com.backend.security.CurrentUsername;
 @Service
 public class IndividualImageService {
 
+    private static final Logger log = LoggerFactory.getLogger(IndividualImageService.class);
+    private static final String THUMBNAIL_SUFFIX = "_thumb.jpg";
     private static final long MAX_FILE_SIZE = 5L * 1024L * 1024L;
     private static final int MAX_FILES_PER_INDIVIDUAL = 10;
     private static final Set<String> HEIC_CONTENT_TYPES = Set.of(
@@ -56,15 +60,18 @@ public class IndividualImageService {
 
     private final IndividualImageMapper individualImageMapper;
     private final IndividualMapper individualMapper;
+    private final ImageThumbnailGenerator thumbnailGenerator;
     private final Path uploadBaseDir;
 
     public IndividualImageService(
         IndividualImageMapper individualImageMapper,
         IndividualMapper individualMapper,
+        ImageThumbnailGenerator thumbnailGenerator,
         @Value("${app.upload.base-dir}") String uploadBaseDir
     ) {
         this.individualImageMapper = individualImageMapper;
         this.individualMapper = individualMapper;
+        this.thumbnailGenerator = thumbnailGenerator;
         this.uploadBaseDir = Paths.get(uploadBaseDir).toAbsolutePath().normalize();
     }
 
@@ -109,6 +116,7 @@ public class IndividualImageService {
         image.setIndividualId(individualId);
         image.setStoragePath(relativePath);
         image.setPublicUrl(buildPublicUrl(relativePath));
+        image.setThumbnailUrl(createThumbnail(relativePath, storedContentType));
         image.setFileName(fileName);
         image.setContentType(storedContentType);
         image.setFileSize(fileSize(destination));
@@ -156,6 +164,7 @@ public class IndividualImageService {
             imageId,
             relativePath,
             buildPublicUrl(relativePath),
+            createThumbnail(relativePath, storedContentType),
             newFileName,
             storedContentType,
             fileSize(destination),
@@ -163,14 +172,18 @@ public class IndividualImageService {
             CurrentUsername.getOrSystem()
         );
 
-        deleteFileQuietly(uploadBaseDir.resolve(existing.getStoragePath()));
+        // 拡張子が同じ場合は同じパスに上書き保存しているため、削除すると差し替えた画像が消えてしまう
+        Path oldPath = uploadBaseDir.resolve(existing.getStoragePath()).normalize();
+        if (!oldPath.equals(destination)) {
+            deleteFileQuietly(oldPath);
+        }
         return individualImageMapper.findByImageId(imageId);
     }
 
     public void deleteImage(String speciesId, String individualId, Long imageId) {
         IndividualImageEntity existing = getAndValidateImage(speciesId, individualId, imageId);
         individualImageMapper.deleteByImageId(imageId);
-        deleteFileQuietly(uploadBaseDir.resolve(existing.getStoragePath()));
+        deleteImageFiles(existing);
 
         if (Boolean.TRUE.equals(existing.getIsPrimary())) {
             List<IndividualImageEntity> remaining = individualImageMapper.findByIndividual(speciesId, individualId);
@@ -185,8 +198,63 @@ public class IndividualImageService {
         List<IndividualImageEntity> images = individualImageMapper.findByIndividual(speciesId, individualId);
         for (IndividualImageEntity image : images) {
             individualImageMapper.deleteByImageId(image.getImageId());
-            deleteFileQuietly(uploadBaseDir.resolve(image.getStoragePath()));
+            deleteImageFiles(image);
         }
+    }
+
+    /**
+     * サムネイル未作成の画像についてサムネイルを生成する（既存画像の移行用）。
+     * 生成できない形式（WebP 等）や元ファイルが無い画像はスキップする。
+     *
+     * @return 生成した件数
+     */
+    public int generateMissingThumbnails() {
+        int generated = 0;
+        for (IndividualImageEntity image : individualImageMapper.findWithoutThumbnail()) {
+            if (!thumbnailGenerator.supports(image.getContentType())) {
+                continue;
+            }
+            Path original = uploadBaseDir.resolve(image.getStoragePath()).normalize();
+            if (!Files.exists(original)) {
+                log.warn("Original image not found, skip thumbnail: imageId={}, path={}", image.getImageId(), original);
+                continue;
+            }
+            String thumbnailUrl = createThumbnail(image.getStoragePath(), image.getContentType());
+            if (thumbnailUrl != null) {
+                individualImageMapper.updateThumbnailUrl(image.getImageId(), thumbnailUrl);
+                generated++;
+            }
+        }
+        return generated;
+    }
+
+    /**
+     * 元画像からサムネイルを生成し、公開URLを返す。生成できない場合は null（一覧では元画像で代替表示）。
+     * 画像差し替え時もファイル名が変わらないため、URLに生成時刻を付けてブラウザキャッシュを無効化する。
+     */
+    private String createThumbnail(String relativePath, String contentType) {
+        String thumbnailRelativePath = toThumbnailRelativePath(relativePath);
+        Path thumbnailPath = uploadBaseDir.resolve(thumbnailRelativePath).normalize();
+        Path original = uploadBaseDir.resolve(relativePath).normalize();
+        if (!thumbnailPath.startsWith(uploadBaseDir)
+            || !thumbnailGenerator.supports(contentType)
+            || !thumbnailGenerator.generate(original, thumbnailPath)) {
+            deleteFileQuietly(thumbnailPath);
+            return null;
+        }
+        return buildPublicUrl(thumbnailRelativePath) + "?v=" + System.currentTimeMillis();
+    }
+
+    private String toThumbnailRelativePath(String relativePath) {
+        int dot = relativePath.lastIndexOf('.');
+        int slash = relativePath.lastIndexOf('/');
+        String base = dot > slash ? relativePath.substring(0, dot) : relativePath;
+        return base + THUMBNAIL_SUFFIX;
+    }
+
+    private void deleteImageFiles(IndividualImageEntity image) {
+        deleteFileQuietly(uploadBaseDir.resolve(image.getStoragePath()));
+        deleteFileQuietly(uploadBaseDir.resolve(toThumbnailRelativePath(image.getStoragePath())));
     }
 
     public void setPrimaryImage(String speciesId, String individualId, Long imageId, String updatedBy) {

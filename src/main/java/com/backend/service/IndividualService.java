@@ -245,6 +245,8 @@ public class IndividualService {
         model.setCreateAt(entity.getCreateAt());
         model.setUpdateUser(entity.getUpdateUser());
         model.setUpdateAt(entity.getUpdateAt());
+        model.setPrimaryImageUrl(entity.getPrimaryImageUrl());
+        model.setPrimaryThumbnailUrl(entity.getPrimaryThumbnailUrl());
 
         List<IndividualMorphEntity> morphEntities = individualMorphMapper.findByIndividual(entity.getSpeciesId(), entity.getId());
         List<IndividualMorph> morphEntries = toIndividualMorphModels(morphEntities);

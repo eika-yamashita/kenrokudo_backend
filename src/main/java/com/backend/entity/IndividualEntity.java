@@ -100,4 +100,12 @@ public class IndividualEntity implements Serializable {
     @JsonProperty("update_at")
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ssXXX")
     private Date updateAt;
+
+    /** 代表画像の元画像URL（参照専用。individual テーブルのカラムではない） */
+    @JsonProperty("primary_image_url")
+    private String primaryImageUrl;
+
+    /** 代表画像のサムネイルURL（参照専用。individual テーブルのカラムではない） */
+    @JsonProperty("primary_thumbnail_url")
+    private String primaryThumbnailUrl;
 }

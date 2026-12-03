@@ -30,7 +30,33 @@
         <result column="create_at" property="createAt" />
         <result column="update_user" property="updateUser" />
         <result column="update_at" property="updateAt" />
+        <result column="primary_image_url" property="primaryImageUrl" />
+        <result column="primary_thumbnail_url" property="primaryThumbnailUrl" />
     </resultMap>
+
+    <!-- 代表画像（メイン画像、無ければ表示順の先頭）を個体ごとに1件だけ結合する -->
+    <sql id="primaryImageColumns">
+        primary_image.public_url AS primary_image_url,
+        COALESCE(primary_image.thumbnail_url, primary_image.public_url) AS primary_thumbnail_url
+    </sql>
+
+    <sql id="primaryImageJoin">
+        LEFT JOIN LATERAL (
+            SELECT
+                ii.public_url,
+                ii.thumbnail_url
+            FROM
+                individual_image ii
+            WHERE
+                ii.species_id = individual.species_id
+                AND ii.individual_id = individual.id
+            ORDER BY
+                ii.is_primary DESC,
+                ii.sort_order,
+                ii.create_at
+            LIMIT 1
+        ) primary_image ON TRUE
+    </sql>
 
     <sql id="individualColumns">
         species_id,
@@ -64,9 +90,11 @@
 
     <select id="findAll" resultMap="IndividualResultMap">
         SELECT
-            <include refid="individualColumns" />
+            <include refid="individualColumns" />,
+            <include refid="primaryImageColumns" />
         FROM
             individual
+            <include refid="primaryImageJoin" />
         ORDER BY
             species_id,
             id
@@ -74,9 +102,11 @@
 
     <select id="search" resultMap="IndividualResultMap">
         SELECT
-            <include refid="individualColumns" />
+            <include refid="individualColumns" />,
+            <include refid="primaryImageColumns" />
         FROM
             individual
+            <include refid="primaryImageJoin" />
         <where>
             <if test="speciesId != null and speciesId != ''">
                 species_id = #{speciesId}
@@ -107,9 +137,11 @@
 
     <select id="findBySpeciesIdAndId" resultMap="IndividualResultMap">
         SELECT
-            <include refid="individualColumns" />
+            <include refid="individualColumns" />,
+            <include refid="primaryImageColumns" />
         FROM
             individual
+            <include refid="primaryImageJoin" />
         WHERE
             species_id = #{speciesId}
             AND id = #{id}

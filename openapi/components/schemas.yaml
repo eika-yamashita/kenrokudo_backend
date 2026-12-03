@@ -39,6 +39,9 @@ IndividualImageEntity:
       type: string
     public_url:
       type: string
+    thumbnail_url:
+      type: string
+      description: サムネイル画像のURL。生成できない形式の場合は null
     file_name:
       type: string
     content_type:
@@ -200,6 +203,14 @@ Individual:
     update_at:
       type: string
       format: date-time
+    primary_image_url:
+      type: string
+      readOnly: true
+      description: 代表画像（メイン画像、無ければ表示順先頭）の元画像URL
+    primary_thumbnail_url:
+      type: string
+      readOnly: true
+      description: 代表画像のサムネイルURL（サムネイルが無い場合は元画像URL）
   required:
     - species_id
     - fiscal_year

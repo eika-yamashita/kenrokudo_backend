@@ -28,6 +28,9 @@ public class IndividualImageEntity implements Serializable {
     @JsonProperty("public_url")
     private String publicUrl;
 
+    @JsonProperty("thumbnail_url")
+    private String thumbnailUrl;
+
     @JsonProperty("file_name")
     private String fileName;
 

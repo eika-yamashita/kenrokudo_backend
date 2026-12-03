@@ -32,6 +32,7 @@ public interface IndividualImageMapper {
         @Param("imageId") Long imageId,
         @Param("storagePath") String storagePath,
         @Param("publicUrl") String publicUrl,
+        @Param("thumbnailUrl") String thumbnailUrl,
         @Param("fileName") String fileName,
         @Param("contentType") String contentType,
         @Param("fileSize") Long fileSize,
@@ -40,4 +41,8 @@ public interface IndividualImageMapper {
     );
 
     int deleteByImageId(@Param("imageId") Long imageId);
+
+    List<IndividualImageEntity> findWithoutThumbnail();
+
+    int updateThumbnailUrl(@Param("imageId") Long imageId, @Param("thumbnailUrl") String thumbnailUrl);
 }

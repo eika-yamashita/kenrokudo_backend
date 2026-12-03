@@ -199,6 +199,7 @@ CREATE TABLE individual_image (
   individual_id VARCHAR(20) NOT NULL,
   storage_path VARCHAR(255) NOT NULL,
   public_url VARCHAR(255) NOT NULL,
+  thumbnail_url VARCHAR(255),
   file_name VARCHAR(255),
   content_type VARCHAR(100) NOT NULL,
   file_size BIGINT NOT NULL,
@@ -317,6 +318,7 @@ COMMENT ON COLUMN individual_image.species_id IS '種コード';
 COMMENT ON COLUMN individual_image.individual_id IS '個体ID';
 COMMENT ON COLUMN individual_image.storage_path IS '保存パス';
 COMMENT ON COLUMN individual_image.public_url IS '公開URL';
+COMMENT ON COLUMN individual_image.thumbnail_url IS 'サムネイル公開URL';
 COMMENT ON COLUMN individual_image.file_name IS 'ファイル名';
 COMMENT ON COLUMN individual_image.content_type IS 'Content-Type';
 COMMENT ON COLUMN individual_image.file_size IS 'ファイルサイズ';
