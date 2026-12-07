@@ -55,7 +55,7 @@ class IndividualServiceSearchTest {
 
     @BeforeEach
     void setUp() {
-        when(individualMapper.search(any(), any(), any(), any(), any(), any())).thenReturn(List.of());
+        when(individualMapper.search(any(), any(), any(), any(), any(), any(), any())).thenReturn(List.of());
     }
 
     @Test
@@ -64,40 +64,44 @@ class IndividualServiceSearchTest {
             "0001", 2026, null,
             Arrays.asList("1", " 0 ", "1", " "),
             Arrays.asList("2", "1", "2"),
+            Arrays.asList("1", "1"),
             null
         );
 
         verify(individualMapper).search(
-            eq("0001"), eq(2026), isNull(), eq(List.of("1", "0")), eq(List.of("2", "1")), isNull());
+            eq("0001"), eq(2026), isNull(),
+            eq(List.of("1", "0")), eq(List.of("2", "1")), eq(List.of("1")), isNull());
     }
 
     @Test
     void filtersAreNotAppliedWhenNotSpecified() {
-        individualService.searchIndividuals("0001", 2026, null, null, null, null);
-        individualService.searchIndividuals("0001", 2026, null, List.of(""), List.of(" "), List.of(""));
+        individualService.searchIndividuals("0001", 2026, null, null, null, null, null);
+        individualService.searchIndividuals("0001", 2026, null, List.of(""), List.of(" "), List.of(""), List.of(""));
 
-        verify(individualMapper, times(2)).search(eq("0001"), eq(2026), isNull(), isNull(), isNull(), isNull());
+        verify(individualMapper, times(2))
+            .search(eq("0001"), eq(2026), isNull(), isNull(), isNull(), isNull(), isNull());
     }
 
     @Test
     void singleLifeStatusIsPassedAndBothStatusesMeanNoFilter() {
-        individualService.searchIndividuals("0001", 2026, null, null, null, List.of("alive"));
-        verify(individualMapper).search(any(), any(), any(), any(), any(), eq("alive"));
+        individualService.searchIndividuals("0001", 2026, null, null, null, null, List.of("alive"));
+        verify(individualMapper).search(any(), any(), any(), any(), any(), any(), eq("alive"));
 
-        individualService.searchIndividuals("0001", 2026, null, null, null, List.of("dead"));
-        verify(individualMapper).search(any(), any(), any(), any(), any(), eq("dead"));
+        individualService.searchIndividuals("0001", 2026, null, null, null, null, List.of("dead"));
+        verify(individualMapper).search(any(), any(), any(), any(), any(), any(), eq("dead"));
 
-        individualService.searchIndividuals("0001", 2026, null, null, null, List.of("alive", "dead"));
-        verify(individualMapper).search(any(), any(), any(), any(), any(), isNull());
+        individualService.searchIndividuals("0001", 2026, null, null, null, null, List.of("alive", "dead"));
+        verify(individualMapper).search(any(), any(), any(), any(), any(), any(), isNull());
     }
 
     @Test
     void invalidValuesAreRejectedWithBadRequest() {
-        assertBadRequest(() -> individualService.searchIndividuals("0001", 2026, null, List.of("0", "9"), null, null));
-        assertBadRequest(() -> individualService.searchIndividuals("0001", 2026, null, null, List.of("M"), null));
-        assertBadRequest(() -> individualService.searchIndividuals("0001", 2026, null, null, null, List.of("sold")));
+        assertBadRequest(() -> individualService.searchIndividuals("0001", 2026, null, List.of("0", "9"), null, null, null));
+        assertBadRequest(() -> individualService.searchIndividuals("0001", 2026, null, null, List.of("M"), null, null));
+        assertBadRequest(() -> individualService.searchIndividuals("0001", 2026, null, null, null, List.of("2"), null));
+        assertBadRequest(() -> individualService.searchIndividuals("0001", 2026, null, null, null, null, List.of("sold")));
 
-        verify(individualMapper, never()).search(any(), any(), any(), any(), any(), any());
+        verify(individualMapper, never()).search(any(), any(), any(), any(), any(), any(), any());
     }
 
     private void assertBadRequest(Runnable call) {

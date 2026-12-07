@@ -151,6 +151,13 @@
                     #{genderCategory}
                 </foreach>
             </if>
+            <if test="breedingCategories != null and !breedingCategories.isEmpty()">
+                <!-- 未設定の個体は自家繁殖(0)として扱う（詳細画面の表示と同じ） -->
+                AND (CASE TRIM(breeding_category) WHEN '1' THEN '1' ELSE '0' END) IN
+                <foreach collection="breedingCategories" item="breedingCategory" open="(" separator="," close=")">
+                    #{breedingCategory}
+                </foreach>
+            </if>
             <if test="lifeStatus == 'alive'">
                 AND death_date IS NULL
             </if>

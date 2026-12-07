@@ -42,7 +42,7 @@
       - individuals
     operationId: searchIndividuals
     summary: 個体検索
-    description: 種コード、年度、モルフ、販売区分、性別、生存/死亡を条件に個体情報を検索します
+    description: 種コード、年度、モルフ、繁殖区分、性別、販売区分、生存/死亡を条件に個体情報を検索します
     parameters:
       - in: query
         name: species_id
@@ -82,6 +82,18 @@
         description: >-
           性別区分（複数指定可）。0:不明、1:オス、2:メス。未指定の場合は性別で絞り込まない。
           性別が未設定の個体は不明として扱う
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: breeding_category
+        required: false
+        description: >-
+          繁殖区分（複数指定可）。0:自家繁殖、1:購入個体。未指定の場合は繁殖区分で絞り込まない。
+          繁殖区分が未設定の個体は自家繁殖として扱う
         style: form
         explode: true
         schema:

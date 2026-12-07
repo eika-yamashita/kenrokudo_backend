@@ -19,6 +19,7 @@ public interface IndividualMapper {
         @Param("morph") String morph,
         @Param("salesCategories") List<String> salesCategories,
         @Param("genderCategories") List<String> genderCategories,
+        @Param("breedingCategories") List<String> breedingCategories,
         @Param("lifeStatus") String lifeStatus
     );
 

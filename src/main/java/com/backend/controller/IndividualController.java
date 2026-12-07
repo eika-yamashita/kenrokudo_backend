@@ -35,10 +35,11 @@ public class IndividualController implements IndividualsApi {
         String morph,
         List<String> salesCategory,
         List<String> genderCategory,
+        List<String> breedingCategory,
         List<String> lifeStatus
     ) {
         return ResponseEntity.ok(individualService.searchIndividuals(
-            speciesId, fiscalYear, morph, salesCategory, genderCategory, lifeStatus));
+            speciesId, fiscalYear, morph, salesCategory, genderCategory, breedingCategory, lifeStatus));
     }
 
     @Override
