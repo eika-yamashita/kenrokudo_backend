@@ -42,7 +42,7 @@
       - individuals
     operationId: searchIndividuals
     summary: 個体検索
-    description: 種コード、年度、モルフを条件に個体情報を検索します
+    description: 種コード、年度、モルフ、販売区分、性別、生存/死亡を条件に個体情報を検索します
     parameters:
       - in: query
         name: species_id
@@ -63,6 +63,43 @@
         description: モルフ名
         schema:
           type: string
+      - in: query
+        name: sales_category
+        required: false
+        description: >-
+          販売区分（複数指定可。例 sales_category=0&sales_category=1）。
+          0:非売、1:販売中、2:販売済。未指定の場合は販売区分で絞り込まない。
+          販売区分が未設定の個体は非売として扱う
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: gender_category
+        required: false
+        description: >-
+          性別区分（複数指定可）。0:不明、1:オス、2:メス。未指定の場合は性別で絞り込まない。
+          性別が未設定の個体は不明として扱う
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: life_status
+        required: false
+        description: >-
+          生存/死亡（複数指定可）。alive:生存（死亡日なし）、dead:死亡（死亡日あり）。
+          未指定、または両方指定の場合は絞り込まない
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
     responses:
       '200':
         description: 個体検索結果の取得に成功しました

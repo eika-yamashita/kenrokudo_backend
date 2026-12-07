@@ -16,7 +16,10 @@ public interface IndividualMapper {
     List<IndividualEntity> search(
         @Param("speciesId") String speciesId,
         @Param("fiscalYear") Integer fiscalYear,
-        @Param("morph") String morph
+        @Param("morph") String morph,
+        @Param("salesCategories") List<String> salesCategories,
+        @Param("genderCategories") List<String> genderCategories,
+        @Param("lifeStatus") String lifeStatus
     );
 
     IndividualEntity findBySpeciesIdAndId(@Param("speciesId") String speciesId, @Param("id") String id);

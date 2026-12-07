@@ -129,6 +129,34 @@
                         AND LOWER(mm.morph_name) LIKE CONCAT('%', LOWER(#{morph}), '%')
                 )
             </if>
+            <if test="salesCategories != null and !salesCategories.isEmpty()">
+                <!-- 販売区分が未設定の個体は非売(0)として扱う -->
+                AND COALESCE(NULLIF(TRIM(sales_category), ''), '0') IN
+                <foreach collection="salesCategories" item="salesCategory" open="(" separator="," close=")">
+                    #{salesCategory}
+                </foreach>
+            </if>
+            <if test="genderCategories != null and !genderCategories.isEmpty()">
+                <!-- 旧形式の値(M/F/U)も考慮し、未設定・不明な値は不明(0)として扱う -->
+                AND (
+                    CASE TRIM(gender_category)
+                        WHEN '1' THEN '1'
+                        WHEN 'M' THEN '1'
+                        WHEN '2' THEN '2'
+                        WHEN 'F' THEN '2'
+                        ELSE '0'
+                    END
+                ) IN
+                <foreach collection="genderCategories" item="genderCategory" open="(" separator="," close=")">
+                    #{genderCategory}
+                </foreach>
+            </if>
+            <if test="lifeStatus == 'alive'">
+                AND death_date IS NULL
+            </if>
+            <if test="lifeStatus == 'dead'">
+                AND death_date IS NOT NULL
+            </if>
         </where>
         ORDER BY
             species_id,

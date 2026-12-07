@@ -44,6 +44,12 @@ public class IndividualService {
     private static final String EXPRESSION_POSSIBLE_HET = "2";
     private static final String INHERITANCE_RECESSIVE = "1";
     private static final String MORPH_SINGLE = "SINGLE";
+    /** 販売区分 0:非売、1:販売中、2:販売済 */
+    private static final Set<String> SALES_CATEGORIES = Set.of("0", "1", "2");
+    /** 性別区分 0:不明、1:オス、2:メス */
+    private static final Set<String> GENDER_CATEGORIES = Set.of("0", "1", "2");
+    /** 生存/死亡 alive:死亡日なし、dead:死亡日あり */
+    private static final Set<String> LIFE_STATUSES = Set.of("alive", "dead");
     private static final Map<Character, Integer> SEQ_INDEX_MAP = createSeqIndexMap();
 
     private final IndividualMapper individualMapper;
@@ -83,15 +89,28 @@ public class IndividualService {
         return individualList;
     }
 
-    public List<Individual> searchIndividuals(String speciesIdRaw, Integer fiscalYear, String morphRaw) {
+    public List<Individual> searchIndividuals(
+        String speciesIdRaw,
+        Integer fiscalYear,
+        String morphRaw,
+        List<String> salesCategoriesRaw,
+        List<String> genderCategoriesRaw,
+        List<String> lifeStatusesRaw
+    ) {
         if (fiscalYear != null && fiscalYear < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fiscal_year must be zero or positive");
         }
 
         String speciesId = trimToNull(speciesIdRaw);
         String morph = trimToNull(morphRaw);
+        List<String> salesCategories = normalizeCodes(salesCategoriesRaw, SALES_CATEGORIES, "sales_category must be 0, 1 or 2");
+        List<String> genderCategories = normalizeCodes(genderCategoriesRaw, GENDER_CATEGORIES, "gender_category must be 0, 1 or 2");
+        List<String> lifeStatuses = normalizeCodes(lifeStatusesRaw, LIFE_STATUSES, "life_status must be alive or dead");
+        // 生存・死亡の両方を指定した場合は絞り込まないのと同じ
+        String lifeStatus = lifeStatuses != null && lifeStatuses.size() == 1 ? lifeStatuses.get(0) : null;
 
-        List<IndividualEntity> entityList = individualMapper.search(speciesId, fiscalYear, morph);
+        List<IndividualEntity> entityList = individualMapper.search(
+            speciesId, fiscalYear, morph, salesCategories, genderCategories, lifeStatus);
         List<Individual> individualList = new ArrayList<>();
         for (IndividualEntity entity : entityList) {
             individualList.add(setIndividual(new Individual(), entity));
@@ -712,6 +731,28 @@ public class IndividualService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "bloodline not found");
         }
         return bloodline;
+    }
+
+    /**
+     * 複数指定の検索条件（区分コード）を正規化する。
+     * 空白・重複を取り除き、未指定（空）の場合は null を返して絞り込まない。許可されていない値は 400 とする。
+     */
+    private List<String> normalizeCodes(List<String> values, Set<String> allowed, String errorMessage) {
+        if (values == null) {
+            return null;
+        }
+        Set<String> normalized = new LinkedHashSet<>();
+        for (String value : values) {
+            String trimmed = trimToNull(value);
+            if (trimmed == null) {
+                continue;
+            }
+            if (!allowed.contains(trimmed)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errorMessage);
+            }
+            normalized.add(trimmed);
+        }
+        return normalized.isEmpty() ? null : new ArrayList<>(normalized);
     }
 
     private String trimToNull(String value) {
